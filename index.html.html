@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Навигатор аудиторий РУТ (МИИТ)</title>
+<meta name="claude:search" content="Навигатор по аудиториям университета РУТ (МИИТ). Введите номер аудитории, чтобы узнать корпус и этаж, или выберите корпус и посмотрите, что в нём находится. Светлый простой интерфейс с крупными кнопками.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f7faff;--card:#fff;--text:#24324a;--muted:#7a8aa3;--primary:#4f8df0;--primary-t:#fff;--dim:#e4edfb;--dim-t:#7f9bc8;--line:#e6edf7;--soft:#eef4ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px 16px 28px}
+h1{font-size:21px;margin:0 0 14px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(79,141,240,.06)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;border:0;border-radius:12px;padding:10px 16px;min-height:46px;min-width:46px;cursor:pointer;background:var(--primary);color:var(--primary-t);font-weight:600;transition:background .15s,color .15s}
+button.on{background:var(--dim);color:var(--dim-t)}
+button:active{transform:scale(.97)}
+.search{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);min-height:46px;outline:0}
+input:focus{border-color:var(--primary)}
+#res{margin-top:12px;font-size:15px}
+#res .big{display:flex;gap:8px;margin-bottom:8px}
+#res .big div{flex:1;background:var(--soft);border-radius:12px;padding:8px;text-align:center}
+#res .big b{display:block;font-size:22px;color:var(--primary)}
+#res .big span{font-size:12px;color:var(--muted)}
+#res.err{color:#d6455d}
+.pill{display:inline-block;background:var(--soft);color:var(--primary);border-radius:999px;padding:3px 10px;font-size:13px;margin-top:4px}
+.hint{color:var(--muted);font-size:14px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+li:first-child{border-top:0}
+li button{min-height:34px;padding:4px 12px;font-size:14px;background:var(--soft);color:var(--primary)}
+.recent{margin-top:12px;font-size:13px;color:var(--muted)}
+.recent button{min-height:32px;min-width:0;padding:4px 12px;font-size:13px;margin:2px 4px 2px 0;background:var(--soft);color:var(--primary)}
+.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:block;position:relative;padding:8px 0 8px 38px;border-top:0;font-size:15px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;font-size:13px;text-align:center;line-height:26px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+.path span{background:var(--primary);color:#fff;border-radius:999px;padding:2px 12px;font-weight:600}
+.path i{color:var(--muted);font-style:normal}
+#rt{margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Навигатор аудиторий РУТ (МИИТ)</h1>
+
+<div class="card">
+<h2>Как пройти</h2>
+<div class="search">
+<input id="rq" placeholder="Например: из 3 в 14" aria-label="Маршрут" autocomplete="off">
+<button id="rgo">Показать</button>
+</div>
+<div class="recent" id="ex"></div>
+<div id="rt" class="hint">Напишите, откуда и куда идти: между корпусами или от аудитории до аудитории, например «из 3310 в 1226».</div>
+</div>
+
+<div class="card">
+<h2>Найти аудиторию</h2>
+<div class="search">
+<input id="q" placeholder="Например, 1226" aria-label="Номер аудитории" autocomplete="off">
+<button id="go">Найти</button>
+</div>
+<div id="res" class="hint">Две последние цифры — аудитория, перед ними — этаж, остальные — корпус. Например, 1226: корпус 1, этаж 2, ауд. 26.</div>
+<div class="recent" id="recent"></div>
+</div>
+
+<div class="card">
+<h2>Корпуса</h2>
+<div class="row" id="bs"></div>
+</div>
+
+<div class="card" id="info" style="display:none"></div>
+
+<div class="card">
+<h2>Переходы между корпусами</h2>
+<ul id="tr"></ul>
+<h2 style="margin-top:14px">КПП</h2>
+<ul><li><span>КПП 1</span><span class="hint">Образцова, 9с10</span></li><li><span>КПП 2</span><span class="hint">Новосущёвская, 22с9</span></li><li><span>КПП 3</span><span class="hint">Новосущёвский переулок</span></li></ul>
+</div>
+</main>
+<script>
+var B=[
+{k:"1",n:"1",t:"Корпус 1",d:"Институт управления и цифровых технологий · Образцова, 9с9",p:[
+ ["1226","МФЦ первокурсника"],["1217","Военно-учётный стол"],["1213","Соцвыплаты (ОСС)"],["1230","Фундаментальная библиотека и читальный зал"],["1201","Зал торжеств"],["1149","Музей РУТ (МИИТ)"],["1301","Учебный отдел для иностранных граждан"],["1302","Визовый отдел"],["1414","Управление международного сотрудничества"],["1234","Центр научно-технологического предпринимательства"],["цок.","Кафе «Эдисон экспресс» — 1 и цокольный этаж"]]},
+{k:"2",n:"2",t:"Корпус 2",d:"Институт транспортной техники и систем управления",p:[
+ ["2007","Кафе «12:00»"],["2117","Столовая № 2"],["2 эт.","Кафетерий у перехода в корпус 1"],["4 эт.","Кафетерий напротив лифта"]]},
+{k:"3",n:"3",t:"Корпус 3",d:"Институт экономики и финансов · Новосущёвская, 22с2",p:[
+ ["3416-2","Отдел целевого обучения"],["3310","Кафетерий напротив аудитории"],["3602-3","Студсовет и профсоюз ИЭФ"]]},
+{k:"4",n:"4",t:"Корпус 4",d:"Институт транспортной техники и систем управления. Аудитории с буквой «Н» (например, Н506) — здесь",p:[
+ ["2 эт.","Столовая № 4, у лестницы"],["4319-2","Студсовет ИТТСУ"]]},
+{k:"5",n:"5",t:"Корпус 5",d:"Дом химии",p:[]},
+{k:"6",n:"6",t:"Корпус 6",d:"Юридический институт",p:[
+ ["6009","Студсовет и профсоюз ЮИ"],["вход","Кафе «Аквариум» напротив корпуса"]]},
+{k:"7",n:"7",t:"Корпус 7",d:"Институт пути, строительства и сооружений · за территорией, у КПП 3",p:[]},
+{k:"8",n:"8",t:"Корпус 8",d:"Высшая инженерная школа, ПИШ Академия ВСМ, Академия базовой подготовки",p:[
+ ["1 эт.","Детский технопарк «Московский транспорт»"],["2 эт.","Академия базовой подготовки"],["3 эт.","ПИШ"],["4–5 эт.","ВИШ"],["8404","Студсовет ДПИШ"]]},
+{k:"10",n:"10",t:"Корпус 10",d:"Бухгалтерия, военно-учётное бюро",p:[]},
+{k:"11",n:"11",t:"Корпус 11",d:"Профсоюзная организация РУТ",p:[["11202","Профсоюз студентов"]]},
+{k:"12",n:"12",t:"Корпус 12",d:"Академия гражданской авиации, Институт международных транспортных коммуникаций · Новосущёвская, 26А",p:[
+ ["12107","Военный учебный центр"],["12123","Студсовет и профсоюз ИМТК"],["2 эт.","Столовая, вход с улицы"]]},
+{k:"14",n:"14",t:"Корпус 14",d:"Дом физики",p:[]},
+{k:"ДМ",n:"",t:"Дом молодёжи",d:"Образцова, 21 · Молодёжный центр, студсовет, творческие коллективы (2 этаж)",p:[]}
+];
+var cur=null,$=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function bl(k){return B.filter(function(b){return b.k===k})[0]}
+function look(code){
+ var c=code.replace(/\s/g,"");
+ for(var i=0;i<B.length;i++)for(var j=0;j<B[i].p.length;j++)if(B[i].p[j][0]===c)return B[i].p[j][1];
+ return "";
+}
+function btns(){
+ $("bs").innerHTML="";
+ B.forEach(function(b){var e=document.createElement("button");e.textContent=b.k==="ДМ"?"Дом молодёжи":b.k;
+  if(cur===b.k)e.className="on";
+  e.onclick=function(){cur=(cur===b.k?null:b.k);btns();info()};$("bs").appendChild(e)});
+}
+function info(){
+ var c=$("info");if(!cur){c.style.display="none";return}
+ var b=bl(cur);c.style.display="block";
+ var h='<h2>'+esc(b.t)+'</h2><p class="sub">'+esc(b.d)+'</p>';
+ if(b.p.length){h+="<ul>";b.p.forEach(function(p){
+  var isNum=/^\d+(-\d)?$/.test(p[0]);
+  h+="<li><span>"+esc(p[1])+"</span>"+(isNum?'<button data-c="'+p[0]+'">'+p[0]+"</button>":'<span class="hint">'+esc(p[0])+"</span>")+"</li>"});h+="</ul>"}
+ else h+='<p class="hint">Подробности по этому корпусу пока не добавлены.</p>';
+ c.innerHTML=h;
+ Array.prototype.forEach.call(c.querySelectorAll("button"),function(x){x.onclick=function(){$("q").value=x.getAttribute("data-c");find(x.getAttribute("data-c"))}});
+}
+function find(v){
+ var s=(v||"").trim().toUpperCase().replace(/[\s-].*$/,"").replace(/^Н/,"4"),sf=(v||"").trim().match(/-(\d)$/);
+ var r=$("res");
+ if(!/^\d+$/.test(s)||s.length<3){r.className="err";r.textContent="Не получилось разобрать номер. Введите, например, 1226.";return}
+ if(s.length===3){r.className="";r.innerHTML='Трёхзначный номер — это <b>Российская открытая академия транспорта (РОАТ)</b>, ул. Часовая, 22/2.';return}
+ var room=s.slice(-2),fl=s.slice(-3,-2),bd=s.slice(0,-3);
+ var b=bl(bd);
+ if(!b||bd==="9"){r.className="err";r.textContent="Корпуса "+bd+" нет в списке. Проверьте номер.";return}
+ var fT=fl==="0"?"цок.":fl,lbl=look(s+(sf?"-"+sf[1]:""))||look(s);
+ var h='<div class="big"><div><b>'+esc(b.n||b.k)+'</b><span>корпус</span></div><div><b>'+esc(fT)+'</b><span>этаж</span></div><div><b>'+esc(room)+'</b><span>аудитория</span></div></div>';
+ if(lbl)h+='<div><b>'+esc(lbl)+'</b></div>';
+ h+='<div class="hint">'+esc(b.d.split(" · ")[0])+(sf?" · часть «-"+sf[1]+"»":"")+'</div>';
+ r.className="";r.innerHTML=h;
+ cur=b.k;btns();info();save(v.trim());
+}
+function save(d){
+ try{var a=JSON.parse(localStorage.getItem("rec")||"[]").filter(function(x){return x!==d});a.unshift(d);
+  localStorage.setItem("rec",JSON.stringify(a.slice(0,5)))}catch(e){}
+ recent();
+}
+function recent(){
+ var a=[];try{a=JSON.parse(localStorage.getItem("rec")||"[]")}catch(e){}
+ var c=$("recent");c.innerHTML="";if(!a.length)return;
+ c.appendChild(document.createTextNode("Недавно: "));
+ a.forEach(function(d){var e=document.createElement("button");e.textContent=d;e.onclick=function(){$("q").value=d;find(d)};c.appendChild(e)});
+}
+$("go").onclick=function(){find($("q").value)};
+$("q").onkeydown=function(e){if(e.key==="Enter")find($("q").value)};
+var E=[["1","2",[3,2]],["1","10",[3]],["1","14",[1]],["2","3",[5]],["2","4",[2,4]],["2","6",[2]],["10","8",[4]]];
+var MID=30;
+var OUT={"5":"отдельное здание на территории, рядом с корпусом 6","7":"за территорией, на западной стороне ул. Новосущёвской, рядом с КПП 3","11":"небольшое здание на территории, в районе корпусов 10 и 13","12":"к северу от территории, через Новосущёвский переулок","13":"здание на территории, рядом с корпусом 14","ДМ":"за территорией, ул. Образцова, 21"};
+function nm(b){return b==="ДМ"?"Дом молодёжи":"корпус "+b}
+function np(b){return b==="ДМ"?"Доме молодёжи":"корпусе "+b}
+function fa(f){return f===0?"цокольный этаж":f+" этаж"}
+function fp(f){return f===0?"цокольном этаже":f+" этаже"}
+function mv(a,b){return a<b?"Поднимитесь":"Спуститесь"}
+function nb(n){var r=[];E.forEach(function(e){if(e[0]===n)r.push(e[1]);if(e[1]===n)r.push(e[0])});return r}
+function fl(a,b){var r;E.forEach(function(e){if((e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))r=e[2]});return r}
+function bfs(a,b){var q=[[a]],seen={};seen[a]=1;while(q.length){var p=q.shift(),l=p[p.length-1];if(l===b)return p;nb(l).forEach(function(x){if(!seen[x]){seen[x]=1;q.push(p.concat([x]))}})}return null}
+function pp(s){
+ s=s.replace(/корпус[а-я]*|ауд[а-я]*|кабинет[а-я]*|\./g," ");
+ if(/дом\s*молод|(^|\s)дм(\s|$)/.test(s))return{b:"ДМ"};
+ if(/роат/.test(s))return{roat:1};
+ var m=s.match(/([нh])?\s*(\d{1,5})/);if(!m)return null;
+ var d=m[2],o={};
+ if(m[1]){if(d.length<3)return null;o.b="4"}
+ else if(d.length<=2){return bl(d)?{b:d}:null}
+ else if(d.length===3)return{roat:1};
+ else o.b=d.slice(0,-3);
+ if(!bl(o.b))return null;
+ o.f=+d.slice(-3,-2);o.r=+d.slice(-2);o.c=(m[1]?"Н":"")+d;
+ return o;
+}
+function stS(a){
+ if(a.r===undefined)return "Начните в "+np(a.b)+".";
+ return "Вы в ауд. "+a.c+" ("+nm(a.b)+", "+fa(a.f)+"). Выйдите в коридор и идите "+(a.r<MID?"вправо":"влево")+" к лестнице.";
+}
+function stE(z){
+ if(z.r===undefined)return "Вы в "+np(z.b)+".";
+ var l=z.r<MID;
+ return "Ауд. "+z.c+" — в "+(l?"левой":"правой")+" части этажа: от лестницы идите "+(l?"налево":"направо")+".";
+}
+function route(txt){
+ var out=$("rt"),a,z,t=(txt||"").toLowerCase().replace(/ё/g,"е").replace(/как\s+(пройти|добраться|дойти|попасть)/,"");
+ var m=t.match(/^\s*(?:из|от|с)?\s*(.+?)\s+(?:в|во|до|на|к|ко)\s+(.+)$/);
+ if(m){a=pp(m[1]);z=pp(m[2])}
+ if(!a||!z){var k=t.match(/[нh]?\s*\d{1,5}|(?:^|\s)дм(?=\s|$)/g)||[];a=k[0]&&pp(k[0]);z=k[1]&&pp(k[1])}
+ if(!a||!z){out.className="err";out.textContent="Не получилось понять запрос. Напишите, например: из 3 в 14.";return}
+ var st=[],path=null;
+ if(a.roat||z.roat){
+  out.className="";out.innerHTML='Трёхзначные номера — это РОАТ (ул. Часовая, 22/2), отдельное здание. До него нужно ехать или идти по улице; переходов из корпусов РУТ нет.';return}
+ if(a.b===z.b){
+  st.push(stS(a));
+  if(a.f!==undefined&&z.f!==undefined&&a.f!==z.f)st.push(mv(a.f,z.f)+" на "+fa(z.f)+" (лестница или лифт).");
+  if(a.r===undefined&&z.r===undefined)st=["Вы уже в "+np(a.b)+"."];else st.push(stE(z));
+ }else{
+  path=bfs(a.b,z.b);
+  if(!path){
+   st.push(stS(a));
+   if(OUT[a.b])st.push(nm(a.b).replace(/^./,function(c){return c.toUpperCase()})+" — "+OUT[a.b]+".");
+   st.push("Между этими зданиями нет перехода: выйдите на улицу и пройдите по территории.");
+   if(OUT[z.b])st.push(nm(z.b).replace(/^./,function(c){return c.toUpperCase()})+" — "+OUT[z.b]+".");
+   st.push(stE(z));
+  }else{
+   var cf=a.f!==undefined?a.f:1;
+   st.push(stS(a));
+   for(var i=0;i<path.length-1;i++){
+    var n=path[i],mm=path[i+1],F=fl(n,mm),nf=i+2<path.length?fl(mm,path[i+2]):(z.f!==undefined?[z.f]:null),best=F[0],bs=1e9;
+    F.forEach(function(f){var s=Math.abs(f-cf)+(nf?Math.min.apply(null,nf.map(function(t){return Math.abs(f-t)})):0);if(s<bs){bs=s;best=f}});
+    if(best!==cf)st.push("В "+np(n)+" "+mv(cf,best).toLowerCase()+" на "+fa(best)+" (лестница или лифт).");
+    st.push("Пройдите по переходу в "+nm(mm)+" (переход на "+fp(best)+").");
+    cf=best;
+   }
+   if(z.f!==undefined&&z.f!==cf)st.push("В "+np(z.b)+" "+mv(cf,z.f).toLowerCase()+" на "+fa(z.f)+" (лестница или лифт).");
+   st.push(stE(z));
+  }
+ }
+ var h="";
+ if(path)h+='<div class="path">'+path.map(function(x){return"<span>"+esc(x)+"</span>"}).join("<i>→</i>")+"</div>";
+ h+='<ol class="steps">'+st.map(function(s){return"<li>"+esc(s)+"</li>"}).join("")+"</ol>";
+ out.className="";out.innerHTML=h;
+}
+$("rgo").onclick=function(){route($("rq").value)};
+$("rq").onkeydown=function(e){if(e.key==="Enter")route($("rq").value)};
+["из 3 в 14","из 3310 в 1226","из 6 в 10","из 4 в 8"].forEach(function(s){var e=document.createElement("button");e.textContent=s;e.onclick=function(){$("rq").value=s;route(s)};$("ex").appendChild(e)});
+E.forEach(function(e){var l=document.createElement("li");l.innerHTML="<span>Корпус "+e[0]+" ↔ "+e[1]+'</span><span class="hint">'+(e[2].length>1?e[2].join(" и ")+" этажи":e[2][0]+" этаж")+"</span>";$("tr").appendChild(l)});
+btns();recent();
+</script>
+</body>
+</html>
